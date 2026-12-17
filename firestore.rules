@@ -1,0 +1,949 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidDex(d) {
+      return d is int && d >= 1 && d <= 1025;
+    }
+
+    function isValidNonNegInt(v, maxVal) {
+      return v is int && v >= 0 && v <= maxVal;
+    }
+
+    function isValidVolume(v) {
+      return (v is int || v is float) && v >= 0 && v <= 1;
+    }
+
+    function isValidShortString(v, minLen, maxLen) {
+      return v is string && v.size() >= minLen && v.size() <= maxLen;
+    }
+
+    // ==================== EXISTING /users/{userId} VALIDATION ====================
+
+    function isValidSettings(s) {
+      return s is map
+        && s.size() <= 20
+        && s.keys().hasOnly([
+          'graphicsQuality',
+          'particleQuality',
+          'screenShake',
+          'impactFlash',
+          'showFps',
+          'animatedLobbyBg',
+          'masterVolume',
+          'musicVolume',
+          'sfxVolume',
+          'muted',
+          'touchMode',
+          'tacticalAimEnabled',
+          'damageNumbers',
+          'statusNotices',
+          'haptics',
+          'touchScale'
+        ])
+        && (!('graphicsQuality' in s) || (s.graphicsQuality is string && s.graphicsQuality.size() <= 12 && s.graphicsQuality in ['low', 'medium', 'high', 'ultra']))
+        && (!('particleQuality' in s) || (s.particleQuality is string && s.particleQuality.size() <= 12 && s.particleQuality in ['off', 'low', 'medium', 'high']))
+        && (!('touchScale' in s) || (s.touchScale is string && s.touchScale.size() <= 12 && s.touchScale in ['compact', 'normal', 'large']))
+        && (!('screenShake' in s) || s.screenShake is bool)
+        && (!('impactFlash' in s) || s.impactFlash is bool)
+        && (!('showFps' in s) || s.showFps is bool)
+        && (!('animatedLobbyBg' in s) || s.animatedLobbyBg is bool)
+        && (!('muted' in s) || s.muted is bool)
+        && (!('touchMode' in s) || s.touchMode is bool)
+        && (!('tacticalAimEnabled' in s) || s.tacticalAimEnabled is bool)
+        && (!('damageNumbers' in s) || s.damageNumbers is bool)
+        && (!('statusNotices' in s) || s.statusNotices is bool)
+        && (!('haptics' in s) || s.haptics is bool)
+        && (!('masterVolume' in s) || isValidVolume(s.masterVolume))
+        && (!('musicVolume' in s) || isValidVolume(s.musicVolume))
+        && (!('sfxVolume' in s) || isValidVolume(s.sfxVolume));
+    }
+
+    function isValidPlayerSave(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'provider',
+          'playerName',
+          'playerAvatarDex',
+          'playerAvatarShiny',
+          'coins',
+          'skinTokens',
+          'trophies',
+          'wins',
+          'losses',
+          'towerBestFloor',
+          'unlockedDexes',
+          'unlockedShinies',
+          'teamDexes',
+          'p1Dex',
+          'p1Shiny',
+          'p2Dex',
+          'pokemonLevels',
+          'customLoadouts',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'provider',
+          'playerName',
+          'playerAvatarDex',
+          'playerAvatarShiny',
+          'coins',
+          'skinTokens',
+          'trophies',
+          'wins',
+          'losses',
+          'towerBestFloor',
+          'unlockedDexes',
+          'unlockedShinies',
+          'teamDexes',
+          'p1Dex',
+          'p1Shiny',
+          'p2Dex',
+          'pokemonLevels',
+          'customLoadouts',
+          'settings',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && data.provider is string
+        && data.provider.size() >= 1 && data.provider.size() <= 16
+        && data.provider in ['google', 'apple', 'guest']
+        && data.playerName is string
+        && data.playerName.size() >= 1 && data.playerName.size() <= 18
+        && isValidDex(data.playerAvatarDex)
+        && data.playerAvatarShiny is bool
+        && isValidNonNegInt(data.coins, 99999999)
+        && isValidNonNegInt(data.skinTokens, 9999999)
+        && isValidNonNegInt(data.trophies, 9999999)
+        && isValidNonNegInt(data.wins, 9999999)
+        && isValidNonNegInt(data.losses, 9999999)
+        && isValidNonNegInt(data.towerBestFloor, 9999)
+        && data.unlockedDexes is list
+        && data.unlockedDexes.size() >= 1 && data.unlockedDexes.size() <= 1025
+        && isValidDex(data.unlockedDexes[0])
+        && data.unlockedShinies is list
+        && data.unlockedShinies.size() <= 1025
+        && (data.unlockedShinies.size() == 0 || isValidDex(data.unlockedShinies[0]))
+        && data.teamDexes is list
+        && data.teamDexes.size() == 4
+        && isValidDex(data.teamDexes[0])
+        && isValidDex(data.teamDexes[1])
+        && isValidDex(data.teamDexes[2])
+        && isValidDex(data.teamDexes[3])
+        && isValidDex(data.p1Dex)
+        && data.p1Shiny is bool
+        && isValidDex(data.p2Dex)
+        && data.pokemonLevels is map
+        && data.pokemonLevels.size() <= 1025
+        && data.customLoadouts is map
+        && data.customLoadouts.size() <= 1025
+        && (!('settings' in data) || isValidSettings(data.settings))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isVerifiedOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidPlayerSave(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidPlayerSave(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'provider',
+            'playerName',
+            'playerAvatarDex',
+            'playerAvatarShiny',
+            'coins',
+            'skinTokens',
+            'trophies',
+            'wins',
+            'losses',
+            'towerBestFloor',
+            'unlockedDexes',
+            'unlockedShinies',
+            'teamDexes',
+            'p1Dex',
+            'p1Shiny',
+            'p2Dex',
+            'pokemonLevels',
+            'customLoadouts',
+            'settings',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isValidId(userId) && isVerifiedOwner(userId);
+    }
+
+    // ==================== GRANJA VALSERENA: FRIENDS & SOCIAL COLLECTIONS ====================
+
+    function isValidFarmProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'friendCode',
+          'trainerName',
+          'trainerNameLower',
+          'farmName',
+          'avatarDex',
+          'avatarShiny',
+          'level',
+          'discoveredCount',
+          'enclosureCount',
+          'pokemonCount',
+          'buildings',
+          'pokemon',
+          'isDiscoverable',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'friendCode',
+          'trainerName',
+          'trainerNameLower',
+          'farmName',
+          'avatarDex',
+          'avatarShiny',
+          'level',
+          'discoveredCount',
+          'enclosureCount',
+          'pokemonCount',
+          'buildings',
+          'pokemon',
+          'isDiscoverable',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && isValidShortString(data.friendCode, 6, 16)
+        && data.friendCode.matches('^VAL-[A-Z0-9]{4,8}$')
+        && isValidShortString(data.trainerName, 1, 24)
+        && isValidShortString(data.trainerNameLower, 1, 24)
+        && isValidShortString(data.farmName, 1, 36)
+        && isValidDex(data.avatarDex)
+        && data.avatarShiny is bool
+        && isValidNonNegInt(data.level, 500)
+        && isValidNonNegInt(data.discoveredCount, 1025)
+        && isValidNonNegInt(data.enclosureCount, 100)
+        && isValidNonNegInt(data.pokemonCount, 200)
+        && data.buildings is list
+        && data.buildings.size() <= 24
+        && (data.buildings.size() == 0 || isValidShortString(data.buildings[0], 1, 40))
+        && data.pokemon is list
+        && data.pokemon.size() <= 30
+        && (data.pokemon.size() == 0 || data.pokemon[0] is map)
+        && data.isDiscoverable is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /farmProfiles/{userId} {
+      allow get: if isValidId(userId)
+        && isSignedIn()
+        && (existing().isDiscoverable == true || request.auth.uid == userId);
+
+      allow list: if isSignedIn() && resource.data.isDiscoverable == true;
+
+      allow create: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidFarmProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidFarmProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'friendCode',
+          'trainerName',
+          'trainerNameLower',
+          'farmName',
+          'avatarDex',
+          'avatarShiny',
+          'level',
+          'discoveredCount',
+          'enclosureCount',
+          'pokemonCount',
+          'buildings',
+          'pokemon',
+          'isDiscoverable',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(userId) && isVerifiedOwner(userId);
+    }
+
+    function isValidFriendRequest(data) {
+      return data.keys().hasAll([
+          'participants',
+          'fromUid',
+          'toUid',
+          'fromName',
+          'toName',
+          'fromCode',
+          'toCode',
+          'fromAvatarDex',
+          'toAvatarDex',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'participants',
+          'fromUid',
+          'toUid',
+          'fromName',
+          'toName',
+          'fromCode',
+          'toCode',
+          'fromAvatarDex',
+          'toAvatarDex',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.fromUid)
+        && isValidId(data.toUid)
+        && data.fromUid != data.toUid
+        && data.participants is list
+        && data.participants.size() == 2
+        && data.participants[0] == data.fromUid
+        && data.participants[1] == data.toUid
+        && isValidShortString(data.fromName, 1, 24)
+        && isValidShortString(data.toName, 1, 24)
+        && isValidShortString(data.fromCode, 6, 16)
+        && isValidShortString(data.toCode, 6, 16)
+        && isValidDex(data.fromAvatarDex)
+        && isValidDex(data.toAvatarDex)
+        && isValidShortString(data.status, 1, 16)
+        && data.status in ['pending', 'accepted', 'declined']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /friendRequests/{requestId} {
+      allow get: if isValidId(requestId)
+        && isSignedIn()
+        && request.auth.uid in existing().participants;
+
+      allow list: if isSignedIn()
+        && request.auth.uid in resource.data.participants;
+
+      allow create: if isValidId(requestId)
+        && isVerifiedUser()
+        && isValidFriendRequest(incoming())
+        && incoming().fromUid == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(requestId)
+        && isVerifiedUser()
+        && isValidFriendRequest(incoming())
+        && request.auth.uid in existing().participants
+        && existing().status == 'pending'
+        && request.auth.uid == existing().toUid
+        && incoming().status in ['accepted', 'declined']
+        && incoming().fromUid == existing().fromUid
+        && incoming().toUid == existing().toUid
+        && incoming().participants == existing().participants
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+      allow delete: if isValidId(requestId)
+        && isVerifiedUser()
+        && request.auth.uid in existing().participants;
+    }
+
+    function isValidTradeOffer(data) {
+      return data.keys().hasAll([
+          'participants',
+          'fromUid',
+          'toUid',
+          'fromName',
+          'toName',
+          'fromPetUid',
+          'fromPetDex',
+          'fromPetName',
+          'fromPetShiny',
+          'fromPetStage',
+          'fromPetBond',
+          'fromPetPersonality',
+          'toPetUid',
+          'toPetDex',
+          'toPetName',
+          'toPetShiny',
+          'toPetStage',
+          'toPetBond',
+          'toPetPersonality',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'participants',
+          'fromUid',
+          'toUid',
+          'fromName',
+          'toName',
+          'fromPetUid',
+          'fromPetDex',
+          'fromPetName',
+          'fromPetShiny',
+          'fromPetStage',
+          'fromPetBond',
+          'fromPetPersonality',
+          'toPetUid',
+          'toPetDex',
+          'toPetName',
+          'toPetShiny',
+          'toPetStage',
+          'toPetBond',
+          'toPetPersonality',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.fromUid)
+        && isValidId(data.toUid)
+        && data.fromUid != data.toUid
+        && data.participants is list
+        && data.participants.size() == 2
+        && data.participants[0] == data.fromUid
+        && data.participants[1] == data.toUid
+        && isValidShortString(data.fromName, 1, 24)
+        && isValidShortString(data.toName, 1, 24)
+        && isValidShortString(data.fromPetUid, 1, 64)
+        && isValidDex(data.fromPetDex)
+        && isValidShortString(data.fromPetName, 1, 24)
+        && data.fromPetShiny is bool
+        && isValidNonNegInt(data.fromPetStage, 3)
+        && isValidNonNegInt(data.fromPetBond, 100)
+        && isValidShortString(data.fromPetPersonality, 1, 24)
+        && isValidShortString(data.toPetUid, 1, 64)
+        && isValidDex(data.toPetDex)
+        && isValidShortString(data.toPetName, 1, 24)
+        && data.toPetShiny is bool
+        && isValidNonNegInt(data.toPetStage, 3)
+        && isValidNonNegInt(data.toPetBond, 100)
+        && isValidShortString(data.toPetPersonality, 1, 24)
+        && isValidShortString(data.status, 1, 16)
+        && data.status in ['pending', 'accepted', 'completed', 'declined', 'cancelled']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /tradeOffers/{tradeId} {
+      allow get: if isValidId(tradeId)
+        && isSignedIn()
+        && request.auth.uid in existing().participants;
+
+      allow list: if isSignedIn()
+        && request.auth.uid in resource.data.participants;
+
+      allow create: if isValidId(tradeId)
+        && isVerifiedUser()
+        && isValidTradeOffer(incoming())
+        && incoming().fromUid == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(tradeId)
+        && isVerifiedUser()
+        && isValidTradeOffer(incoming())
+        && request.auth.uid in existing().participants
+        && incoming().fromUid == existing().fromUid
+        && incoming().toUid == existing().toUid
+        && incoming().participants == existing().participants
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && (
+          (existing().status == 'pending' && request.auth.uid == existing().toUid && incoming().status in ['accepted', 'declined'])
+          || (existing().status == 'pending' && request.auth.uid == existing().fromUid && incoming().status == 'cancelled')
+          || (existing().status == 'accepted' && request.auth.uid == existing().fromUid && incoming().status == 'completed')
+        );
+
+      allow delete: if isValidId(tradeId)
+        && isVerifiedUser()
+        && request.auth.uid in existing().participants;
+    }
+
+    function isValidResourceRequest(data) {
+      return data.keys().hasAll([
+          'participants',
+          'fromUid',
+          'toUid',
+          'fromName',
+          'toName',
+          'itemKind',
+          'itemId',
+          'itemLabel',
+          'qty',
+          'note',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'participants',
+          'fromUid',
+          'toUid',
+          'fromName',
+          'toName',
+          'itemKind',
+          'itemId',
+          'itemLabel',
+          'qty',
+          'note',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.fromUid)
+        && isValidId(data.toUid)
+        && data.fromUid != data.toUid
+        && data.participants is list
+        && data.participants.size() == 2
+        && data.participants[0] == data.fromUid
+        && data.participants[1] == data.toUid
+        && isValidShortString(data.fromName, 1, 24)
+        && isValidShortString(data.toName, 1, 24)
+        && isValidShortString(data.itemKind, 1, 16)
+        && data.itemKind in ['material', 'food', 'ball', 'medicine', 'coins']
+        && isValidShortString(data.itemId, 1, 48)
+        && isValidShortString(data.itemLabel, 1, 40)
+        && data.qty is int && data.qty >= 1 && data.qty <= 2500
+        && data.note is string && data.note.size() <= 100
+        && isValidShortString(data.status, 1, 16)
+        && data.status in ['pending', 'accepted', 'claimed', 'declined', 'cancelled']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /resourceRequests/{requestId} {
+      allow get: if isValidId(requestId)
+        && isSignedIn()
+        && request.auth.uid in existing().participants;
+
+      allow list: if isSignedIn()
+        && request.auth.uid in resource.data.participants;
+
+      allow create: if isValidId(requestId)
+        && isVerifiedUser()
+        && isValidResourceRequest(incoming())
+        && incoming().fromUid == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(requestId)
+        && isVerifiedUser()
+        && isValidResourceRequest(incoming())
+        && request.auth.uid in existing().participants
+        && incoming().fromUid == existing().fromUid
+        && incoming().toUid == existing().toUid
+        && incoming().participants == existing().participants
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && (
+          (existing().status == 'pending' && request.auth.uid == existing().toUid && incoming().status in ['accepted', 'declined'])
+          || (existing().status == 'pending' && request.auth.uid == existing().fromUid && incoming().status == 'cancelled')
+          || (existing().status == 'accepted' && request.auth.uid == existing().fromUid && incoming().status == 'claimed')
+        );
+
+      allow delete: if isValidId(requestId)
+        && isVerifiedUser()
+        && request.auth.uid in existing().participants;
+    }
+
+    // ==================== POKÉMATE: FRIENDS, HOUSE VISITS, PRANKS & GIFTS ====================
+
+    function isValidPokemateRoom(rm) {
+      return rm is map
+        && rm.size() <= 6
+        && rm.keys().hasAll(['wall', 'floor', 'mueble_izq', 'mueble_der', 'alfombra', 'pared_extra'])
+        && rm.keys().hasOnly(['wall', 'floor', 'mueble_izq', 'mueble_der', 'alfombra', 'pared_extra'])
+        && isValidShortString(rm.wall, 1, 40)
+        && isValidShortString(rm.floor, 1, 40)
+        && (rm.mueble_izq == null || isValidShortString(rm.mueble_izq, 1, 48))
+        && (rm.mueble_der == null || isValidShortString(rm.mueble_der, 1, 48))
+        && (rm.alfombra == null || isValidShortString(rm.alfombra, 1, 48))
+        && (rm.pared_extra == null || isValidShortString(rm.pared_extra, 1, 48));
+    }
+
+    function isValidPokemateClothing(eq) {
+      return eq is map
+        && eq.size() <= 3
+        && eq.keys().hasOnly(['sombrero', 'prenda', 'accesorio'])
+        && (!('sombrero' in eq) || eq.sombrero == null || isValidShortString(eq.sombrero, 1, 48))
+        && (!('prenda' in eq) || eq.prenda == null || isValidShortString(eq.prenda, 1, 48))
+        && (!('accesorio' in eq) || eq.accesorio == null || isValidShortString(eq.accesorio, 1, 48));
+    }
+
+    function isValidPokemateProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'friendCode',
+          'playerName',
+          'playerNameLower',
+          'petName',
+          'petGender',
+          'petDex',
+          'level',
+          'bond',
+          'mood',
+          'evolvedCount',
+          'gardenBiome',
+          'equippedClothing',
+          'roomStyles',
+          'decorColors',
+          'isDiscoverable',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'friendCode',
+          'playerName',
+          'playerNameLower',
+          'petName',
+          'petGender',
+          'petDex',
+          'petShiny',
+          'avatarDex',
+          'avatarShiny',
+          'level',
+          'bond',
+          'mood',
+          'evolvedCount',
+          'gardenBiome',
+          'equippedClothing',
+          'roomStyles',
+          'decorColors',
+          'decorOffsets',
+          'isDiscoverable',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && isValidShortString(data.friendCode, 6, 16)
+        && data.friendCode.matches('^PM-[A-Z0-9]{4,8}$')
+        && isValidShortString(data.playerName, 1, 24)
+        && isValidShortString(data.playerNameLower, 1, 24)
+        && isValidShortString(data.petName, 1, 24)
+        && isValidShortString(data.petGender, 1, 12)
+        && data.petGender in ['macho', 'hembra', 'ninguno']
+        && isValidDex(data.petDex)
+        && (!('petShiny' in data) || data.petShiny is bool)
+        && (!('avatarDex' in data) || isValidDex(data.avatarDex))
+        && (!('avatarShiny' in data) || data.avatarShiny is bool)
+        && isValidNonNegInt(data.level, 100)
+        && data.level >= 1
+        && isValidNonNegInt(data.bond, 1000)
+        && isValidNonNegInt(data.mood, 100)
+        && isValidNonNegInt(data.evolvedCount, 5)
+        && isValidShortString(data.gardenBiome, 1, 16)
+        && data.gardenBiome in ['pradera', 'nieve', 'desierto', 'sakura', 'otono', 'estelar']
+        && isValidPokemateClothing(data.equippedClothing)
+        && data.roomStyles is map
+        && data.roomStyles.size() == 3
+        && data.roomStyles.keys().hasAll(['cocina', 'bano', 'dormitorio'])
+        && data.roomStyles.keys().hasOnly(['cocina', 'bano', 'dormitorio'])
+        && isValidPokemateRoom(data.roomStyles.cocina)
+        && isValidPokemateRoom(data.roomStyles.bano)
+        && isValidPokemateRoom(data.roomStyles.dormitorio)
+        && data.decorColors is map
+        && data.decorColors.size() <= 60
+        && (!('decorOffsets' in data) || (data.decorOffsets is map && data.decorOffsets.size() <= 16))
+        && data.isDiscoverable is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /pokemateProfiles/{userId} {
+      allow get: if isValidId(userId)
+        && isSignedIn()
+        && (existing().isDiscoverable == true || request.auth.uid == userId);
+
+      allow list: if isSignedIn() && resource.data.isDiscoverable == true;
+
+      allow create: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidPokemateProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidPokemateProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'friendCode',
+          'playerName',
+          'playerNameLower',
+          'petName',
+          'petGender',
+          'petDex',
+          'petShiny',
+          'avatarDex',
+          'avatarShiny',
+          'level',
+          'bond',
+          'mood',
+          'evolvedCount',
+          'gardenBiome',
+          'equippedClothing',
+          'roomStyles',
+          'decorColors',
+          'decorOffsets',
+          'isDiscoverable',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(userId) && isVerifiedOwner(userId);
+    }
+
+    function isValidPokemateFriendRequest(data) {
+      return data.keys().hasAll([
+          'participants',
+          'fromUid',
+          'toUid',
+          'fromName',
+          'toName',
+          'fromCode',
+          'toCode',
+          'fromPetDex',
+          'toPetDex',
+          'fromPetName',
+          'toPetName',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'participants',
+          'fromUid',
+          'toUid',
+          'fromName',
+          'toName',
+          'fromCode',
+          'toCode',
+          'fromPetDex',
+          'toPetDex',
+          'fromPetName',
+          'toPetName',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.fromUid)
+        && isValidId(data.toUid)
+        && data.fromUid != data.toUid
+        && data.participants is list
+        && data.participants.size() == 2
+        && data.participants[0] == data.fromUid
+        && data.participants[1] == data.toUid
+        && isValidShortString(data.fromName, 1, 24)
+        && isValidShortString(data.toName, 1, 24)
+        && isValidShortString(data.fromCode, 6, 16)
+        && isValidShortString(data.toCode, 6, 16)
+        && isValidDex(data.fromPetDex)
+        && isValidDex(data.toPetDex)
+        && isValidShortString(data.fromPetName, 1, 24)
+        && isValidShortString(data.toPetName, 1, 24)
+        && isValidShortString(data.status, 1, 16)
+        && data.status in ['pending', 'accepted', 'declined']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /pokemateFriendRequests/{requestId} {
+      allow get: if isValidId(requestId)
+        && isSignedIn()
+        && request.auth.uid in existing().participants;
+
+      allow list: if isSignedIn()
+        && request.auth.uid in resource.data.participants;
+
+      allow create: if isValidId(requestId)
+        && isVerifiedUser()
+        && isValidPokemateFriendRequest(incoming())
+        && incoming().fromUid == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(requestId)
+        && isVerifiedUser()
+        && isValidPokemateFriendRequest(incoming())
+        && request.auth.uid in existing().participants
+        && existing().status == 'pending'
+        && request.auth.uid == existing().toUid
+        && incoming().status in ['accepted', 'declined']
+        && incoming().fromUid == existing().fromUid
+        && incoming().toUid == existing().toUid
+        && incoming().participants == existing().participants
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+      allow delete: if isValidId(requestId)
+        && isVerifiedUser()
+        && request.auth.uid in existing().participants;
+    }
+
+    function isValidPokemateInteraction(data) {
+      return data.keys().hasAll([
+          'friendshipId',
+          'participants',
+          'fromUid',
+          'toUid',
+          'fromName',
+          'kind',
+          'giftCategory',
+          'itemId',
+          'itemLabel',
+          'qty',
+          'note',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'friendshipId',
+          'participants',
+          'fromUid',
+          'toUid',
+          'fromName',
+          'kind',
+          'giftCategory',
+          'itemId',
+          'itemLabel',
+          'qty',
+          'note',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.friendshipId)
+        && isValidId(data.fromUid)
+        && isValidId(data.toUid)
+        && data.fromUid != data.toUid
+        && data.participants is list
+        && data.participants.size() == 2
+        && data.participants[0] == data.fromUid
+        && data.participants[1] == data.toUid
+        && isValidShortString(data.fromName, 1, 24)
+        && isValidShortString(data.kind, 1, 12)
+        && data.kind in ['prank', 'gift']
+        && isValidShortString(data.giftCategory, 1, 12)
+        && data.giftCategory in ['none', 'food', 'supply', 'coins']
+        && data.itemId is string && data.itemId.size() <= 48
+        && data.itemLabel is string && data.itemLabel.size() <= 48
+        && data.qty is int && data.qty >= 0 && data.qty <= 500
+        && data.note is string && data.note.size() <= 100
+        && isValidShortString(data.status, 1, 16)
+        && data.status in ['pending', 'claimed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /pokemateInteractions/{interactionId} {
+      allow get: if isValidId(interactionId)
+        && isSignedIn()
+        && request.auth.uid in existing().participants;
+
+      allow list: if isSignedIn()
+        && request.auth.uid in resource.data.participants;
+
+      allow create: if isValidId(interactionId)
+        && isVerifiedUser()
+        && isValidPokemateInteraction(incoming())
+        && incoming().fromUid == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/pokemateFriendRequests/$(incoming().friendshipId))
+        && get(/databases/$(database)/documents/pokemateFriendRequests/$(incoming().friendshipId)).data.status == 'accepted'
+        && incoming().fromUid in get(/databases/$(database)/documents/pokemateFriendRequests/$(incoming().friendshipId)).data.participants
+        && incoming().toUid in get(/databases/$(database)/documents/pokemateFriendRequests/$(incoming().friendshipId)).data.participants;
+
+      allow update: if isValidId(interactionId)
+        && isVerifiedUser()
+        && isValidPokemateInteraction(incoming())
+        && request.auth.uid in existing().participants
+        && request.auth.uid == existing().toUid
+        && existing().status == 'pending'
+        && incoming().status == 'claimed'
+        && incoming().friendshipId == existing().friendshipId
+        && incoming().fromUid == existing().fromUid
+        && incoming().toUid == existing().toUid
+        && incoming().participants == existing().participants
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+      allow delete: if isValidId(interactionId)
+        && isVerifiedUser()
+        && request.auth.uid in existing().participants;
+    }
+  }
+}

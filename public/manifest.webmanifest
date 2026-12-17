@@ -1,0 +1,31 @@
+{
+  "id": "/",
+  "name": "PokéMate Solo · Mascota Pokémon Virtual",
+  "short_name": "PokéMate",
+  "description": "Mascota Pokémon virtual en pixel art con conversaciones interactivas, 1025 Pokémon, cuidados vitales y minijuegos.",
+  "theme_color": "#0e1736",
+  "background_color": "#0e1736",
+  "display": "standalone",
+  "start_url": "/",
+  "scope": "/",
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

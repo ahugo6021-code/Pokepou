@@ -1,0 +1,6 @@
+{
+  "name": "PokéArena 1v1",
+  "description": "Combates tácticos en estadio pixel art con 1.025 Pokémon (Gen 1–9), modos especiales, tienda de desbloqueo, cápsulas Gacha y multijugador.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

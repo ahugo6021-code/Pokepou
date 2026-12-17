@@ -1,0 +1,448 @@
+{
+  "entities": {
+    "PlayerSave": {
+      "title": "PlayerSave",
+      "description": "Cloud save storing a player's PokéArena progression, team, unlocks, loadouts, and settings without storing PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the save owner."
+        },
+        "provider": {
+          "type": "string",
+          "enum": ["google", "apple", "guest"],
+          "maxLength": 16,
+          "description": "Authentication provider used to link this save."
+        },
+        "playerName": {
+          "type": "string",
+          "maxLength": 18,
+          "description": "In-game trainer nickname."
+        },
+        "playerAvatarDex": {
+          "type": "integer",
+          "description": "National Dex ID for trainer avatar icon (1-1025)."
+        },
+        "playerAvatarShiny": {
+          "type": "boolean",
+          "description": "Whether the trainer avatar icon is Shiny."
+        },
+        "coins": {
+          "type": "integer",
+          "description": "Player coin balance."
+        },
+        "skinTokens": {
+          "type": "integer",
+          "description": "Player Stars balance for shiny unlocks."
+        },
+        "trophies": {
+          "type": "integer",
+          "description": "Player trophy count."
+        },
+        "wins": {
+          "type": "integer",
+          "description": "Total battle wins."
+        },
+        "losses": {
+          "type": "integer",
+          "description": "Total battle losses."
+        },
+        "towerBestFloor": {
+          "type": "integer",
+          "description": "Highest Battle Tower 4v4 floor cleared."
+        },
+        "unlockedDexes": {
+          "type": "array",
+          "description": "Sorted list of unlocked base Pokédex IDs (max 1025)."
+        },
+        "unlockedShinies": {
+          "type": "array",
+          "description": "List of unlocked shiny base Pokédex IDs (max 1025)."
+        },
+        "teamDexes": {
+          "type": "array",
+          "description": "Active 4-Pokémon team Dex IDs (exactly 4)."
+        },
+        "p1Dex": {
+          "type": "integer",
+          "description": "Lead Pokémon Dex ID."
+        },
+        "p1Shiny": {
+          "type": "boolean",
+          "description": "Whether the lead Pokémon uses its shiny skin."
+        },
+        "p2Dex": {
+          "type": "integer",
+          "description": "Default preview rival Dex ID."
+        },
+        "pokemonLevels": {
+          "type": "object",
+          "description": "Map of Pokédex ID string to level (1-20)."
+        },
+        "customLoadouts": {
+          "type": "object",
+          "description": "Map of Pokédex ID string to 4 move indices."
+        },
+        "settings": {
+          "type": "object",
+          "description": "Player graphics, particle, audio, and QoL preferences."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the cloud save was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest cloud save update."
+        }
+      },
+      "required": [
+        "uid",
+        "provider",
+        "playerName",
+        "playerAvatarDex",
+        "playerAvatarShiny",
+        "coins",
+        "skinTokens",
+        "trophies",
+        "wins",
+        "losses",
+        "towerBestFloor",
+        "unlockedDexes",
+        "unlockedShinies",
+        "teamDexes",
+        "p1Dex",
+        "p1Shiny",
+        "p2Dex",
+        "pokemonLevels",
+        "customLoadouts",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FarmProfile": {
+      "title": "FarmProfile",
+      "description": "Discoverable non-PII Pokémon Sanctuary farm profile used for friend search, visiting farms, playdates, and trading.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "friendCode": { "type": "string", "maxLength": 16, "pattern": "^VAL-[A-Z0-9]{4,8}$" },
+        "trainerName": { "type": "string", "maxLength": 24 },
+        "trainerNameLower": { "type": "string", "maxLength": 24 },
+        "farmName": { "type": "string", "maxLength": 36 },
+        "avatarDex": { "type": "integer" },
+        "avatarShiny": { "type": "boolean" },
+        "level": { "type": "integer" },
+        "discoveredCount": { "type": "integer" },
+        "enclosureCount": { "type": "integer" },
+        "pokemonCount": { "type": "integer" },
+        "buildings": { "type": "array" },
+        "pokemon": { "type": "array" },
+        "isDiscoverable": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "friendCode",
+        "trainerName",
+        "trainerNameLower",
+        "farmName",
+        "avatarDex",
+        "avatarShiny",
+        "level",
+        "discoveredCount",
+        "enclosureCount",
+        "pokemonCount",
+        "buildings",
+        "pokemon",
+        "isDiscoverable",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FriendRequest": {
+      "title": "FriendRequest",
+      "description": "Two-party friendship request and connection between two authenticated sanctuary trainers.",
+      "type": "object",
+      "properties": {
+        "participants": { "type": "array" },
+        "fromUid": { "type": "string", "maxLength": 128 },
+        "toUid": { "type": "string", "maxLength": 128 },
+        "fromName": { "type": "string", "maxLength": 24 },
+        "toName": { "type": "string", "maxLength": 24 },
+        "fromCode": { "type": "string", "maxLength": 16 },
+        "toCode": { "type": "string", "maxLength": 16 },
+        "fromAvatarDex": { "type": "integer" },
+        "toAvatarDex": { "type": "integer" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "declined"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "participants",
+        "fromUid",
+        "toUid",
+        "fromName",
+        "toName",
+        "fromCode",
+        "toCode",
+        "fromAvatarDex",
+        "toAvatarDex",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TradeOffer": {
+      "title": "TradeOffer",
+      "description": "Two-party Pokémon trade proposal with explicit accept/decline and single-completion lock.",
+      "type": "object",
+      "properties": {
+        "participants": { "type": "array" },
+        "fromUid": { "type": "string", "maxLength": 128 },
+        "toUid": { "type": "string", "maxLength": 128 },
+        "fromName": { "type": "string", "maxLength": 24 },
+        "toName": { "type": "string", "maxLength": 24 },
+        "fromPetUid": { "type": "string", "maxLength": 64 },
+        "fromPetDex": { "type": "integer" },
+        "fromPetName": { "type": "string", "maxLength": 24 },
+        "fromPetShiny": { "type": "boolean" },
+        "fromPetStage": { "type": "integer" },
+        "fromPetBond": { "type": "integer" },
+        "fromPetPersonality": { "type": "string", "maxLength": 24 },
+        "toPetUid": { "type": "string", "maxLength": 64 },
+        "toPetDex": { "type": "integer" },
+        "toPetName": { "type": "string", "maxLength": 24 },
+        "toPetShiny": { "type": "boolean" },
+        "toPetStage": { "type": "integer" },
+        "toPetBond": { "type": "integer" },
+        "toPetPersonality": { "type": "string", "maxLength": 24 },
+        "status": { "type": "string", "enum": ["pending", "accepted", "completed", "declined", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "participants",
+        "fromUid",
+        "toUid",
+        "fromName",
+        "toName",
+        "fromPetUid",
+        "fromPetDex",
+        "fromPetName",
+        "fromPetShiny",
+        "fromPetStage",
+        "fromPetBond",
+        "fromPetPersonality",
+        "toPetUid",
+        "toPetDex",
+        "toPetName",
+        "toPetShiny",
+        "toPetStage",
+        "toPetBond",
+        "toPetPersonality",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ResourceRequest": {
+      "title": "ResourceRequest",
+      "description": "Friend-to-friend resource help request where the recipient explicitly accepts (sends items) or declines.",
+      "type": "object",
+      "properties": {
+        "participants": { "type": "array" },
+        "fromUid": { "type": "string", "maxLength": 128 },
+        "toUid": { "type": "string", "maxLength": 128 },
+        "fromName": { "type": "string", "maxLength": 24 },
+        "toName": { "type": "string", "maxLength": 24 },
+        "itemKind": { "type": "string", "enum": ["material", "food", "ball", "medicine", "coins"] },
+        "itemId": { "type": "string", "maxLength": 48 },
+        "itemLabel": { "type": "string", "maxLength": 40 },
+        "qty": { "type": "integer" },
+        "note": { "type": "string", "maxLength": 100 },
+        "status": { "type": "string", "enum": ["pending", "accepted", "claimed", "declined", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "participants",
+        "fromUid",
+        "toUid",
+        "fromName",
+        "toName",
+        "itemKind",
+        "itemId",
+        "itemLabel",
+        "qty",
+        "note",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PokemateProfile": {
+      "title": "PokemateProfile",
+      "description": "Discoverable non-PII PokéMate house & companion snapshot owned exclusively by userId for friend visits, pranks, and gift exchanges.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "friendCode": { "type": "string", "maxLength": 16, "pattern": "^PM-[A-Z0-9]{4,8}$" },
+        "playerName": { "type": "string", "maxLength": 24 },
+        "playerNameLower": { "type": "string", "maxLength": 24 },
+        "petName": { "type": "string", "maxLength": 24 },
+        "petGender": { "type": "string", "enum": ["macho", "hembra", "ninguno"] },
+        "petDex": { "type": "integer" },
+        "petShiny": { "type": "boolean" },
+        "avatarDex": { "type": "integer" },
+        "avatarShiny": { "type": "boolean" },
+        "level": { "type": "integer" },
+        "bond": { "type": "integer" },
+        "mood": { "type": "integer" },
+        "evolvedCount": { "type": "integer" },
+        "gardenBiome": { "type": "string", "enum": ["pradera", "nieve", "desierto", "sakura", "otono", "estelar"] },
+        "equippedClothing": { "type": "object" },
+        "roomStyles": { "type": "object" },
+        "decorColors": { "type": "object" },
+        "decorOffsets": { "type": "object" },
+        "isDiscoverable": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "friendCode",
+        "playerName",
+        "playerNameLower",
+        "petName",
+        "petGender",
+        "petDex",
+        "level",
+        "bond",
+        "mood",
+        "evolvedCount",
+        "gardenBiome",
+        "equippedClothing",
+        "roomStyles",
+        "decorColors",
+        "isDiscoverable",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PokemateFriendRequest": {
+      "title": "PokemateFriendRequest",
+      "description": "Two-party friendship request between PokéMate companions.",
+      "type": "object",
+      "properties": {
+        "participants": { "type": "array" },
+        "fromUid": { "type": "string", "maxLength": 128 },
+        "toUid": { "type": "string", "maxLength": 128 },
+        "fromName": { "type": "string", "maxLength": 24 },
+        "toName": { "type": "string", "maxLength": 24 },
+        "fromCode": { "type": "string", "maxLength": 16 },
+        "toCode": { "type": "string", "maxLength": 16 },
+        "fromPetDex": { "type": "integer" },
+        "toPetDex": { "type": "integer" },
+        "fromPetName": { "type": "string", "maxLength": 24 },
+        "toPetName": { "type": "string", "maxLength": 24 },
+        "status": { "type": "string", "enum": ["pending", "accepted", "declined"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "participants",
+        "fromUid",
+        "toUid",
+        "fromName",
+        "toName",
+        "fromCode",
+        "toCode",
+        "fromPetDex",
+        "toPetDex",
+        "fromPetName",
+        "toPetName",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PokemateInteraction": {
+      "title": "PokemateInteraction",
+      "description": "Accepted-friend interaction event (annoying friend's Pokémon or sending chosen gifts/items/coins).",
+      "type": "object",
+      "properties": {
+        "friendshipId": { "type": "string", "maxLength": 128 },
+        "participants": { "type": "array" },
+        "fromUid": { "type": "string", "maxLength": 128 },
+        "toUid": { "type": "string", "maxLength": 128 },
+        "fromName": { "type": "string", "maxLength": 24 },
+        "kind": { "type": "string", "enum": ["prank", "gift"] },
+        "giftCategory": { "type": "string", "enum": ["none", "food", "supply", "coins"] },
+        "itemId": { "type": "string", "maxLength": 48 },
+        "itemLabel": { "type": "string", "maxLength": 48 },
+        "qty": { "type": "integer" },
+        "note": { "type": "string", "maxLength": 100 },
+        "status": { "type": "string", "enum": ["pending", "claimed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "friendshipId",
+        "participants",
+        "fromUid",
+        "toUid",
+        "fromName",
+        "kind",
+        "giftCategory",
+        "itemId",
+        "itemLabel",
+        "qty",
+        "note",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/PlayerSave" },
+      "description": "Per-user private cloud save document strictly readable and writable only by the authenticated owner."
+    },
+    "/farmProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/FarmProfile" },
+      "description": "Discoverable non-PII farm profile snapshot owned and updated exclusively by userId."
+    },
+    "/friendRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/FriendRequest" },
+      "description": "Friend requests scoped strictly to the two participants."
+    },
+    "/tradeOffers/{tradeId}": {
+      "schema": { "$ref": "#/entities/TradeOffer" },
+      "description": "Pokémon trade offers scoped strictly to the two participants with terminal status locking."
+    },
+    "/resourceRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/ResourceRequest" },
+      "description": "Friend resource requests scoped strictly to the two participants where the recipient accepts or declines."
+    },
+    "/pokemateProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/PokemateProfile" },
+      "description": "Discoverable non-PII PokéMate companion & full house decoration snapshot owned exclusively by userId."
+    },
+    "/pokemateFriendRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/PokemateFriendRequest" },
+      "description": "PokéMate friend requests scoped strictly to the two participants."
+    },
+    "/pokemateInteractions/{interactionId}": {
+      "schema": { "$ref": "#/entities/PokemateInteraction" },
+      "description": "Accepted-friend pranks and gift deliveries claimable exclusively by the recipient."
+    }
+  }
+}
